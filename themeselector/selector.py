@@ -121,11 +121,7 @@ class Selector:
         QgsProject.instance().readProject.connect(self.populate)
 
         self.iface.mapCanvas().layersChanged.connect(self.set_combo_theme)
-        # Connect to map theme collection changes
-        QgsProject.instance().mapThemeCollection().projectChanged.connect(self.populate)
-        #QgsProject.instance().mapThemeCollection().mapThemeChanged.connect(self.populate)
-        #QgsProject.instance().mapThemeCollection().mapThemesChanged.connect(self.populate)
-        #QgsProject.instance().mapThemesCollection().mapThemesChanged.connect(self.populate)
+        QgsProject.instance().mapThemeCollection().mapThemesChanged.connect(self.populate)
 
         self.dockwidget.PresetComboBox.currentIndexChanged.connect(self.apply_selected_theme)
         self.dockwidget.pushButton_replace.clicked.connect(self.replace_maptheme)
@@ -151,14 +147,23 @@ class Selector:
 
     def populate(self):
         """Populate combobox with available themes."""
-        self.clear()
-        themes = self.dockwidget.getAvailableThemes()
+        combo = self.dockwidget.PresetComboBox
+        current_theme = combo.currentText()
+        previous_blocked = combo.blockSignals(True)
+        try:
+            self.clear()
+            themes = self.dockwidget.getAvailableThemes()
 
-        for setting in themes:
-            self.dockwidget.PresetComboBox.addItem(setting)
+            for setting in themes:
+                combo.addItem(setting)
 
-        self.set_combo_theme()
-        self.enable_buttons()
+            index = combo.findText(current_theme, Qt.MatchFixedString)
+            if index >= 0:
+                combo.setCurrentIndex(index)
+
+            self.enable_buttons()
+        finally:
+            combo.blockSignals(previous_blocked)
 
     def set_combo_theme(self):
         """Set combo box to the current theme."""
